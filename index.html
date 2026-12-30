@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Transformation</title>
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#12302b;--mute:#5a706b;--main:#0f6b5c;--hi:#f2b632;--line:#d3dfdb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f1c;--card:#17302b;--ink:#e8f2ef;--mute:#9db5af;--main:#2a9d88;--line:#2b4a43}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:84px}
+header{background:var(--main);color:#fff;padding:18px 16px}
+header b{background:var(--hi);color:#12302b;border-radius:8px;padding:2px 8px;margin-right:8px}
+header div{font-size:44px;font-weight:800;margin-top:10px}
+main{max-width:520px;margin:auto;padding:14px}
+h2{font-size:19px;margin:8px 0 10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px}
+.row span{flex:1;overflow-wrap:anywhere}
+.done span{text-decoration:line-through;color:var(--mute)}
+small{color:var(--mute);display:block}
+input,select,button{font:inherit;border-radius:8px;border:1px solid var(--line);padding:10px;background:var(--card);color:var(--ink)}
+input,select{width:100%;margin-bottom:8px}
+button{cursor:pointer;min-width:44px}
+button.go{background:var(--main);color:#fff;border:0;width:100%}
+input[type=checkbox]{width:26px;height:26px;margin:0;accent-color:var(--main)}
+progress{width:100%;height:14px;accent-color:var(--hi)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;padding:16px 4px;border-top:4px solid transparent}
+nav button.on{border-top-color:var(--hi);font-weight:700}
+</style>
+</head>
+<body>
+<header><b>MT</b>My Transformation<div id="day"></div><span id="sub"></span></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const KEY='mt_v1', $=i=>document.getElementById(i);
+const def={goal:100000,done:{},g:[],m:[],r:[
+['05:00','Uthna aur paani'],['05:30','Exercise aur meditation'],['06:00','Reading'],['07:00','Kaam ki taiyari'],['09:00','Electrician ka kaam'],['17:00','Aaram'],['18:00','YouTube aur editing'],['19:30','Business aur finance seekhna'],['20:30','Kal ki planning'],['21:30','Sona']
+].map((x,i)=>({id:i+1,t:x[0],n:x[1]}))};
+let S=def;
+try{S=Object.assign(def,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+let tab='Home',edit=null,arm=null,warn='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));warn=''}catch(e){warn='Is browser me data save nahi ho raha.'}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+const doneToday=()=>(S.done[today()]||[]).filter(id=>S.r.some(x=>x.id===id));
+function streak(){
+ let d=new Date(),n=0;
+ const full=()=>S.r.length&&(S.done[iso(d)]||[]).length>=S.r.length;
+ if(!full())d.setDate(d.getDate()-1);
+ while(full()){n++;d.setDate(d.getDate()-1)}
+ return n;
+}
+const del=(k,id)=>`<button data-a="del" data-k="${k}" data-id="${id}" aria-label="Delete">${arm===k+id?'Pakka?':'🗑'}</button>`;
+const pen=(k,id)=>`<button data-a="edit" data-k="${k}" data-id="${id}" aria-label="Edit">✎</button>`;
+const check=(k,x,on,label)=>`<div class="box row ${on?'done':''}"><input type="checkbox" data-a="tick" data-k="${k}" data-id="${x.id}" ${on?'checked':''} aria-label="Ho gaya"><span>${label}</span>${pen(k,x.id)}${del(k,x.id)}</div>`;
+function render(){
+ const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
+ $('day').textContent=n<1?(1-n)+' din baaki':n>365?'365 din poore':'Day '+n+' / 365';
+ $('sub').textContent=n<1?'Shuruaat 1 January 2027 se':'Aaj ka din poora karo';
+ const month=today().slice(0,7);
+ const sum=(t,all)=>S.m.filter(x=>x.type===t&&(all||x.d.startsWith(month))).reduce((a,x)=>a+x.a,0);
+ const d=doneToday(),inc=sum('Income'),e=(k)=>edit&&edit.k===k?S[k].find(x=>x.id===edit.id):null;
+ let h=warn?`<div class="box">${warn}</div>`:'';
+ if(tab==='Home'){
+  h+=`<div class="box">Aaj ke kaam: <b>${d.length} / ${S.r.length}</b><progress max="${S.r.length||1}" value="${d.length}"></progress></div>
+  <div class="box">Streak: <b>${streak()} din</b><small>Saare kaam poore karne par din gina jata hai</small></div>
+  <div class="box">Mission baaki: <b>${S.g.filter(x=>!x.done).length}</b></div>
+  <div class="box">Is mahine ki income: <b>${rs(inc)}</b><progress max="${S.goal||1}" value="${inc}"></progress><small>Goal ${rs(S.goal)}</small></div>`;
+ }
+ if(tab==='Routine'){
+  const x=e('r');
+  h+='<h2>Aaj ki routine</h2>'+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>check('r',x,d.includes(x.id),`<small>${esc(x.t)}</small>${esc(x.n)}`)).join('')+
+  `<form class="box" data-f="r"><h2>${x?'Kaam badlo':'Naya kaam'}</h2><input name="t" type="time" required value="${x?x.t:''}" aria-label="Time"><input name="n" required placeholder="Kaam ka naam" value="${x?esc(x.n):''}"><button class="go">Save karo</button></form>`;
+ }
+ if(tab==='Mission'){
+  const x=e('g');
+  h+='<h2>Mere mission</h2>'+(S.g.length?'':'<div class="box">Apna pehla mission neeche likho.</div>')+S.g.map(x=>check('g',x,x.done,esc(x.n))).join('')+
+  `<form class="box" data-f="g"><input name="n" required placeholder="Mission likho" value="${x?esc(x.n):''}"><button class="go">Save karo</button></form>`;
+ }
+ if(tab==='Money'){
+  h+=`<div class="box">Kul income: <b>${rs(sum('Income',1))}</b><br>Kul savings: <b>${rs(sum('Savings',1))}</b></div>
+  <form class="box" data-f="m"><select name="type" aria-label="Type"><option>Income</option><option>Savings</option></select><input name="a" type="number" min="1" required placeholder="Amount ₹"><input name="n" placeholder="Note"><button class="go">Jodo</button></form>`+
+  [...S.m].reverse().map(x=>`<div class="box row"><span>${x.type} <b>${rs(x.a)}</b><small>${x.d} ${esc(x.n)}</small></span>${del('m',x.id)}</div>`).join('')+
+  `<form class="box" data-f="goal">Mahine ka income goal<input name="a" type="number" min="1" required value="${S.goal}"><button class="go">Goal save karo</button></form>`;
+ }
+ $('app').innerHTML=h;
+ $('nav').innerHTML=['Home','Routine','Mission','Money'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-a]');if(!b)return;
+ const {a,k}=b.dataset,id=+b.dataset.id;
+ if(a==='tab'){tab=b.dataset.id;edit=arm=null;scrollTo(0,0)}
+ if(a==='edit'){edit={k,id};arm=null}
+ if(a==='del'){
+  if(arm!==k+id)arm=k+id;
+  else{S[k]=S[k].filter(x=>x.id!==id);arm=edit=null;save()}
+ }
+ if(a==='tick'){
+  if(k==='r'){const l=doneToday();S.done[today()]=l.includes(id)?l.filter(x=>x!==id):[...l,id]}
+  else{const g=S.g.find(x=>x.id===id);g.done=!g.done}
+  save();
+ }
+ render();
+ if(a==='edit')document.querySelector('form').scrollIntoView();
+});
+document.addEventListener('submit',ev=>{
+ ev.preventDefault();
+ const f=ev.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f));
+ if(k==='goal')S.goal=+v.a;
+ else if(k==='m')S.m.push({id:Date.now(),type:v.type,a:+v.a,n:v.n,d:today()});
+ else if(edit&&edit.k===k)Object.assign(S[k].find(x=>x.id===edit.id),v);
+ else S[k].push({id:Date.now(),...v});
+ edit=null;save();render();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+</script>
+</body>
+</html>
