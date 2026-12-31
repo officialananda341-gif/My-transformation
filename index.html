@@ -75,6 +75,9 @@ nav button.plus{flex:none;width:62px;height:62px;border-radius:50%;justify-conte
 .bars div{flex:none;width:18px}
 nav button{font-size:11px}
 nav button.plus{width:54px;height:54px;font-size:30px;margin:0 2px}
+.prog{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;font-size:13px}
+.prog .bars{height:24px;gap:3px}
+.prog .bars div{width:6px}
 </style>
 </head>
 <body>
@@ -141,7 +144,7 @@ function extras(){
  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);if(iso(d)>='2027-01-01'||i===0)days.push(d)}
  const avg=l=>{l=l.filter(d=>dueOn(d).length);return l.length?Math.round(l.reduce((a,d)=>a+pct(d),0)/l.length):0};
  const w=days.slice(-7),t=today(),water=(S.water||{})[t]||0;
- return `<div class="box">Progress: last 7 days <b>${avg(w)}%</b> · last 30 days <b>${avg(days)}%</b><div class="bars">${w.map(d=>`<div><i style="height:${pct(d)*.4+2}px"></i></div>`).join('')}</div></div>
+ return `<div class="box prog"><span>Progress · 7d <b>${avg(w)}%</b> · 30d <b>${avg(days)}%</b></span><div class="bars">${w.map(d=>`<div><i style="height:${pct(d)*.2+2}px"></i></div>`).join('')}</div></div>
  <div class="box row"><span>💧 Water: <b>${water} / 8</b> glasses</span><button data-a="water" data-id="-1" aria-label="Remove glass">−</button><button data-a="water" data-id="1" aria-label="Add glass">+</button></div>`;
 }
 function cheer(){
