@@ -50,6 +50,9 @@ h2{color:var(--hi);border-left:4px solid var(--hi);padding-left:8px;font-weight:
 .box{font-weight:600}
 .box small{font-weight:400}
 header{font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;text-align:center}
+.bars div{flex:1}.bars i{display:block;background:var(--hi);border-radius:4px}
+textarea{width:100%;font:inherit;border-radius:8px;border:1px solid var(--line);padding:10px;background:var(--bg);color:var(--ink);margin-top:8px}
 </style>
 </head>
 <body>
@@ -98,9 +101,23 @@ function habit(x,done){
  }
  return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${x.t?esc(x.t)+' · ':''}Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
 }
+function pct(d){
+ const ids=S.done[iso(d)]||[];
+ return S.r.length?Math.round(100*S.r.filter(x=>ids.includes(x.id)).length/S.r.length):0;
+}
+function extras(){
+ const days=[];
+ for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);if(iso(d)>='2027-01-01'||i===0)days.push(d)}
+ const avg=l=>Math.round(l.reduce((a,d)=>a+pct(d),0)/l.length);
+ const w=days.slice(-7),t=today(),water=(S.water||{})[t]||0;
+ return `<div class="box">Progress: last 7 days <b>${avg(w)}%</b> · last 30 days <b>${avg(days)}%</b><div class="bars">${w.map(d=>`<div><i style="height:${pct(d)*.6+2}px"></i><small>${d.getDate()}</small></div>`).join('')}</div></div>
+ <div class="box row"><span>💧 Water: <b>${water} / 8</b> glasses</span><button data-a="water" data-id="-1" aria-label="Remove glass">−</button><button data-a="water" data-id="1" aria-label="Add glass">+</button></div>
+ <div class="box">📝 Today's note<textarea id="note" rows="3" placeholder="How was your day?">${esc((S.notes||{})[t]||'')}</textarea></div>
+ <div class="box">Backup<small>Save your data as a file. Keep it in Google Drive.</small><button class="go" data-a="backup">Download backup</button><small style="margin-top:10px">Restore from a backup file (replaces current data)</small><input type="file" id="restore" accept=".json,application/json"></div>`;
+}
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
- $('day').textContent=n<1?(1-n)+(n===0?' day left':' days left'):n>365?'365 days complete':'Day '+n+' / 365';
+ $('day').textContent=n<1?(1-n)+(n===0?' day left':' days left'):n>30?'30 days complete':'Day '+n+' / 30';
  $('sub').textContent=n<1?'Starts on 1 January 2027':'Complete today';
  const month=today().slice(0,7);
  const sum=(t,all)=>S.m.filter(x=>x.type===t&&(all||x.d.startsWith(month))).reduce((a,x)=>a+x.a,0);
@@ -121,6 +138,7 @@ function render(){
   h+='<h2>My missions</h2>'+(S.g.length?'':'<div class="box">Write your first mission below.</div>')+S.g.map(x=>check('g',x,x.done,esc(x.n))).join('')+
   `<form class="box" data-f="g"><input name="n" required placeholder="Write a mission" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
+ if(tab==='Home')h+=extras();
  $('app').innerHTML=h;
  $('nav').innerHTML=['Home','Routine','Mission'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
 }
@@ -133,6 +151,13 @@ document.addEventListener('click',ev=>{
   if(arm!==k+id)arm=k+id;
   else{S[k]=S[k].filter(x=>x.id!==id);arm=edit=null;save()}
  }
+ if(a==='water'){S.water=S.water||{};S.water[today()]=Math.max(0,(S.water[today()]||0)+id);save()}
+ if(a==='backup'){
+  const l=document.createElement('a');
+  l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+  l.download='my-transformation-backup-'+today()+'.json';
+  document.body.appendChild(l);l.click();l.remove();
+ }
  if(a==='tick'){
   if(k==='r'){const l=doneToday();S.done[today()]=l.includes(id)?l.filter(x=>x!==id):[...l,id]}
   else{const g=S.g.find(x=>x.id===id);g.done=!g.done}
@@ -140,6 +165,19 @@ document.addEventListener('click',ev=>{
  }
  render();
  if(a==='edit')document.querySelector('form').scrollIntoView();
+});
+document.addEventListener('input',ev=>{
+ if(ev.target.id!=='note')return;
+ S.notes=S.notes||{};S.notes[today()]=ev.target.value;save();
+});
+document.addEventListener('change',async ev=>{
+ if(ev.target.id!=='restore'||!ev.target.files[0])return;
+ try{
+  const b=JSON.parse(await ev.target.files[0].text());
+  const ok=l=>Array.isArray(l)&&l.every(x=>Number.isFinite(x.id)&&typeof x.n==='string'&&/^[0-9:]*$/.test(x.t||''));
+  if(!ok(b.r)||!ok(b.g)||!b.done)throw 0;
+  S=Object.assign(S,b);save();render();alert('Backup restored');
+ }catch(e){alert('This is not a valid backup file')}
 });
 document.addEventListener('submit',ev=>{
  ev.preventDefault();
