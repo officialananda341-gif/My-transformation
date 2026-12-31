@@ -94,7 +94,9 @@ function habit(x,done){
  if(!has(s))s.setDate(s.getDate()-1);
  while(has(s)){n++;s.setDate(s.getDate()-1)}
  const t=new Date(),d=new Date();
- d.setDate(t.getDate()-t.getDay()-147);
+ d.setFullYear(2027,0,1);
+ const last=new Date();last.setDate(last.getDate()-153);
+ if(last>d)d.setTime(last.getTime());
  for(let i=0;i<154;i++){
   cells+=`<i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>`;
   d.setDate(d.getDate()+1);
