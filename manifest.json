@@ -1,1 +1,14 @@
-https://github.com/officialananda341-gif/My-transformation/new/main
+{
+  "name": "My Transformation",
+  "short_name": "Transform",
+  "description": "30 din ka daily routine aur mission tracker",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
