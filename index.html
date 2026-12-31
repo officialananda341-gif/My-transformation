@@ -66,6 +66,11 @@ nav button,nav button.on{display:flex;flex-direction:column;align-items:center;g
 nav button.on{color:var(--hi);font-weight:700}
 :root[data-theme=light] nav button.on{color:var(--ink)}
 nav button.plus{flex:none;width:62px;height:62px;border-radius:50%;justify-content:center;background:var(--hi);color:#2b2109;font-size:34px;margin:0 4px}
+.days{display:flex;gap:4px;margin:6px 0 10px}
+.days label{flex:1;text-align:center;font-size:12px}
+.days input[type=checkbox]{display:block;margin:0 auto 2px}
+.grid div[data-a]{cursor:pointer}
+.rem{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -87,12 +92,17 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>iso(new Date());
 const rs=n=>'₹'+n.toLocaleString('en-IN');
+const due=(x,d)=>!x.days||!x.days.length||x.days.includes(d.getDay());
+const dueOn=d=>S.r.filter(x=>due(x,d));
 const doneToday=()=>(S.done[today()]||[]).filter(id=>S.r.some(x=>x.id===id));
 function streak(){
- let d=new Date(),n=0;
- const full=()=>S.r.length&&(S.done[iso(d)]||[]).length>=S.r.length;
- if(!full())d.setDate(d.getDate()-1);
- while(full()){n++;d.setDate(d.getDate()-1)}
+ const d=new Date();let n=0;
+ for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){
+  const l=dueOn(d);if(!l.length)continue;
+  const done=S.done[iso(d)]||[];
+  if(l.every(x=>done.includes(x.id)))n++;
+  else if(i)break;
+ }
  return n;
 }
 const del=(k,id)=>`<button data-a="del" data-k="${k}" data-id="${id}" aria-label="Delete">${arm===k+id?'Sure?':'🗑'}</button>`;
@@ -104,26 +114,28 @@ const icon=n=>(ICONS.find(i=>i[0].test(n))||[0,'⭐'])[1];
 function habit(x,done){
  const has=d=>(S.done[iso(d)]||[]).includes(x.id);
  let s=new Date(),n=0,cells='';
- if(!has(s))s.setDate(s.getDate()-1);
- while(has(s)){n++;s.setDate(s.getDate()-1)}
+ for(let i=0;i<400;i++,s.setDate(s.getDate()-1)){
+  if(!due(x,s))continue;
+  if(has(s))n++;else if(i)break;
+ }
  const t=new Date(),d=new Date();
  d.setFullYear(2027,0,1);
  const last=new Date();last.setDate(last.getDate()-29);
  if(last>d)d.setTime(last.getTime());
  for(let i=0;i<30;i++){
-  cells+=`<div><i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>${d.getDate()}</div>`;
+  cells+=`<div ${iso(d)<=iso(t)?`data-a="day" data-id="${x.id}" data-date="${iso(d)}"`:''} style="${due(x,d)?'':'visibility:hidden'}"><i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>${d.getDate()}</div>`;
   d.setDate(d.getDate()+1);
  }
- return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${x.t?esc(x.t)+' · ':''}Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
+ return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${x.t?esc(x.t)+' · ':''}Streak: ${n} days</small><div class="grid">${cells}</div>${x.t?`<button class="rem" data-a="remind" data-id="${x.id}">🔔 Set reminder</button>`:''}</div>`;
 }
 function pct(d){
- const ids=S.done[iso(d)]||[];
- return S.r.length?Math.round(100*S.r.filter(x=>ids.includes(x.id)).length/S.r.length):0;
+ const ids=S.done[iso(d)]||[],l=dueOn(d);
+ return l.length?Math.round(100*l.filter(x=>ids.includes(x.id)).length/l.length):0;
 }
 function extras(){
  const days=[];
  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);if(iso(d)>='2027-01-01'||i===0)days.push(d)}
- const avg=l=>Math.round(l.reduce((a,d)=>a+pct(d),0)/l.length);
+ const avg=l=>{l=l.filter(d=>dueOn(d).length);return l.length?Math.round(l.reduce((a,d)=>a+pct(d),0)/l.length):0};
  const w=days.slice(-7),t=today(),water=(S.water||{})[t]||0;
  return `<div class="box">Progress: last 7 days <b>${avg(w)}%</b> · last 30 days <b>${avg(days)}%</b><div class="bars">${w.map(d=>`<div><i style="height:${pct(d)*.6+2}px"></i></div>`).join('')}</div></div>
  <div class="box row"><span>💧 Water: <b>${water} / 8</b> glasses</span><button data-a="water" data-id="-1" aria-label="Remove glass">−</button><button data-a="water" data-id="1" aria-label="Add glass">+</button></div>
@@ -140,17 +152,17 @@ function render(){
  $('sub').textContent=n<1?'Starts on 1 January 2027':now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
  const month=today().slice(0,7);
  const sum=(t,all)=>S.m.filter(x=>x.type===t&&(all||x.d.startsWith(month))).reduce((a,x)=>a+x.a,0);
- const d=doneToday(),inc=sum('Income'),e=(k)=>edit&&edit.k===k?S[k].find(x=>x.id===edit.id):null;
+ const d=doneToday().filter(id=>dueOn(now).some(x=>x.id===id)),inc=sum('Income'),e=(k)=>edit&&edit.k===k?S[k].find(x=>x.id===edit.id):null;
  let h=warn?`<div class="box">${warn}</div>`:'';
  if(tab==='Home'){
-  h+=`<div class="box">Today's tasks: <b>${d.length} / ${S.r.length}</b><progress max="${S.r.length||1}" value="${d.length}"></progress></div>
+  h+=`<div class="box">Today's tasks: <b>${d.length} / ${dueOn(now).length}</b><progress max="${dueOn(now).length||1}" value="${d.length}"></progress></div>
   <div class="box">Streak: <b>${streak()} days</b><small>A day counts when you finish all tasks</small></div>
   <div class="box">Missions left: <b>${S.g.filter(x=>!x.done).length}</b></div>`;
  }
  if(tab==='Routine'){
   const x=e('r');
-  h+="<h2>Today's routine</h2>"+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>habit(x,d.includes(x.id))).join('')+
-  `<form class="box" data-f="r"><h2>${x?'Edit task':'New task'}</h2><input name="t" type="time" value="${x?x.t:''}" aria-label="Time (optional)"><small style="margin:-4px 0 8px">Time is optional</small><input name="n" required placeholder="Task name" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
+  h+="<h2>Today's routine</h2>"+dueOn(now).concat(S.r.filter(x=>!due(x,now))).sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(x=>habit(x,d.includes(x.id))).join('')+
+  `<form class="box" data-f="r"><h2>${x?'Edit task':'New task'}</h2><input name="t" type="time" value="${x?x.t:''}" aria-label="Time (optional)"><small style="margin:-4px 0 8px">Time is optional</small><input name="n" required placeholder="Task name" value="${x?esc(x.n):''}"><small>Repeat on (leave empty for every day)</small><div class="days">${['Su','Mo','Tu','We','Th','Fr','Sa'].map((n,i)=>`<label><input type="checkbox" name="day" value="${i}" ${x&&x.days&&x.days.includes(i)?'checked':''}>${n}</label>`).join('')}</div><button class="go">Save</button></form>`;
  }
  if(tab==='Mission'){
   const x=e('g');
@@ -159,7 +171,7 @@ function render(){
  }
  if(tab==='Home'){
   const Q=['Small steps every day.','Start now, improve later.','Discipline beats mood.','One task at a time.','Show up today.','Progress, not perfection.','Your future self will thank you.'];
-  h=`<div class="box">✨ ${Q[now.getDate()%Q.length]}</div>`+h+'<h2>Today\'s tasks</h2>'+[...S.r].sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(x=>`<label class="box row ${d.includes(x.id)?'done':''}"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${d.includes(x.id)?'checked':''}><span>${icon(x.n)} ${esc(x.n)}</span></label>`).join('')+extras();
+  h=`<div class="box">✨ ${Q[now.getDate()%Q.length]}</div>`+h+'<h2>Today\'s tasks</h2>'+dueOn(now).sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(x=>`<label class="box row ${d.includes(x.id)?'done':''}"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${d.includes(x.id)?'checked':''}><span>${icon(x.n)} ${esc(x.n)}</span></label>`).join('')+extras();
  }
  if(tab==='Settings')h+=`<h2>Settings</h2><div class="box">Backup<small>Save your data as a file. Keep it in Google Drive.</small><button class="go" data-a="backup">Download backup</button><small style="margin-top:10px">Restore from a backup file (replaces current data)</small><input type="file" id="restore" accept=".json,application/json"></div>`;
  $('app').innerHTML=h;
@@ -184,8 +196,20 @@ document.addEventListener('click',ev=>{
   l.download='my-transformation-backup-'+today()+'.json';
   document.body.appendChild(l);l.click();l.remove();
  }
+ if(a==='day'){
+  const day=b.dataset.date,l=S.done[day]||[];
+  S.done[day]=l.includes(id)?l.filter(x=>x!==id):[...l,id];save();
+ }
+ if(a==='remind'){
+  const x=S.r.find(x=>x.id===id),d=new Date(),N=['SU','MO','TU','WE','TH','FR','SA'];
+  while(!due(x,d))d.setDate(d.getDate()+1);
+  const at=iso(d).replace(/-/g,'')+'T'+x.t.replace(':','')+'00';
+  const rule='RRULE:FREQ='+(x.days&&x.days.length?'WEEKLY;BYDAY='+x.days.map(i=>N[i]).join(','):'DAILY');
+  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.n)+'&dates='+at+'/'+at+'&recur='+encodeURIComponent(rule),'_blank');
+  return;
+ }
  if(a==='tick'){
-  if(k==='r'){const l=doneToday();S.done[today()]=l.includes(id)?l.filter(x=>x!==id):[...l,id];if(!l.includes(id)&&doneToday().length===S.r.length)cheer()}
+  if(k==='r'){const l=doneToday();S.done[today()]=l.includes(id)?l.filter(x=>x!==id):[...l,id];const now=new Date();if(!l.includes(id)&&dueOn(now).every(x=>doneToday().includes(x.id)))cheer()}
   else{const g=S.g.find(x=>x.id===id);g.done=!g.done}
   save();
  }
@@ -208,7 +232,8 @@ document.addEventListener('change',async ev=>{
 });
 document.addEventListener('submit',ev=>{
  ev.preventDefault();
- const f=ev.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f));
+ const f=ev.target,k=f.dataset.f,fd=new FormData(f),v=Object.fromEntries(fd);
+ if(k==='r'){v.days=fd.getAll('day').map(Number);delete v.day}
  if(k==='goal')S.goal=+v.a;
  else if(k==='m')S.m.push({id:Date.now(),type:v.type,a:+v.a,n:v.n,d:today()});
  else if(edit&&edit.k===k)Object.assign(S[k].find(x=>x.id===edit.id),v);
