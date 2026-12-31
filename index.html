@@ -37,6 +37,13 @@ nav button.on{border-top-color:var(--hi);font-weight:700}
 .grid i.f{opacity:1}
 .grid i.now{outline:1.5px solid var(--ink)}
 .ic{font-style:normal;font-size:22px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--bg);flex:none}
+:root[data-theme]{--hi:#e6bd6b}
+:root[data-theme=dark]{--bg:#242424;--card:#333332;--ink:#f3ead8;--mute:#b5ab98;--main:#e6bd6b;--line:#4a463d}
+:root[data-theme=light]{--bg:#f7f1e4;--card:#fffaf0;--ink:#2b2720;--mute:#6f6757;--main:#d9aa52;--line:#e6d6ae}
+header{background:linear-gradient(135deg,#f3d692,#cfa04c);color:#2b2109}
+#theme{color:#2b2109;border-color:#2b2109}
+button.go{background:linear-gradient(135deg,#f3d692,#cfa04c);color:#2b2109;font-weight:700}
+nav button.on{color:var(--ink);border-top-color:#e6bd6b}
 </style>
 </head>
 <body>
@@ -141,7 +148,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 const root=document.documentElement;
 function setTheme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'☀️ Light':'🌙 Dark'}
 let th;try{th=localStorage.getItem('mt_theme')}catch(e){}
-setTheme(th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+setTheme(th||'dark');
 $('theme').onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem('mt_theme',t)}catch(e){}};
 render();
 </script>
