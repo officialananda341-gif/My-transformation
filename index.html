@@ -131,7 +131,7 @@ function cheer(){
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
  $('day').textContent=n<1?(1-n)+(n===0?' day left':' days left'):n>30?'30 days complete':'Day '+n+' / 30';
- $('sub').textContent=n<1?'Starts on 1 January 2027':'Complete today';
+ $('sub').textContent=n<1?'Starts on 1 January 2027':now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
  const month=today().slice(0,7);
  const sum=(t,all)=>S.m.filter(x=>x.type===t&&(all||x.d.startsWith(month))).reduce((a,x)=>a+x.a,0);
  const d=doneToday(),inc=sum('Income'),e=(k)=>edit&&edit.k===k?S[k].find(x=>x.id===edit.id):null;
