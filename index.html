@@ -96,8 +96,7 @@ function render(){
  if(tab==='Home'){
   h+=`<div class="box">Today's tasks: <b>${d.length} / ${S.r.length}</b><progress max="${S.r.length||1}" value="${d.length}"></progress></div>
   <div class="box">Streak: <b>${streak()} days</b><small>A day counts when you finish all tasks</small></div>
-  <div class="box">Missions left: <b>${S.g.filter(x=>!x.done).length}</b></div>
-  <div class="box">This month's income: <b>${rs(inc)}</b><progress max="${S.goal||1}" value="${inc}"></progress><small>Goal ${rs(S.goal)}</small></div>`;
+  <div class="box">Missions left: <b>${S.g.filter(x=>!x.done).length}</b></div>`;
  }
  if(tab==='Routine'){
   const x=e('r');
@@ -109,14 +108,8 @@ function render(){
   h+='<h2>My missions</h2>'+(S.g.length?'':'<div class="box">Write your first mission below.</div>')+S.g.map(x=>check('g',x,x.done,esc(x.n))).join('')+
   `<form class="box" data-f="g"><input name="n" required placeholder="Write a mission" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
- if(tab==='Money'){
-  h+=`<div class="box">Total income: <b>${rs(sum('Income',1))}</b><br>Total savings: <b>${rs(sum('Savings',1))}</b></div>
-  <form class="box" data-f="m"><select name="type" aria-label="Type"><option>Income</option><option>Savings</option></select><input name="a" type="number" min="1" required placeholder="Amount ₹"><input name="n" placeholder="Note"><button class="go">Add</button></form>`+
-  [...S.m].reverse().map(x=>`<div class="box row"><span>${x.type} <b>${rs(x.a)}</b><small>${x.d} ${esc(x.n)}</small></span>${del('m',x.id)}</div>`).join('')+
-  `<form class="box" data-f="goal">Monthly income goal<input name="a" type="number" min="1" required value="${S.goal}"><button class="go">Save goal</button></form>`;
- }
  $('app').innerHTML=h;
- $('nav').innerHTML=['Home','Routine','Mission','Money'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+ $('nav').innerHTML=['Home','Routine','Mission'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b)return;
