@@ -83,7 +83,7 @@ function habit(x,done){
   cells+=`<i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>`;
   d.setDate(d.getDate()+1);
  }
- return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${esc(x.t)} · Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
+ return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${x.t?esc(x.t)+' · ':''}Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
 }
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
@@ -101,7 +101,7 @@ function render(){
  if(tab==='Routine'){
   const x=e('r');
   h+="<h2>Today's routine</h2>"+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>habit(x,d.includes(x.id))).join('')+
-  `<form class="box" data-f="r"><h2>${x?'Edit task':'New task'}</h2><input name="t" type="time" required value="${x?x.t:''}" aria-label="Time"><input name="n" required placeholder="Task name" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
+  `<form class="box" data-f="r"><h2>${x?'Edit task':'New task'}</h2><input name="t" type="time" value="${x?x.t:''}" aria-label="Time (optional)"><small style="margin:-4px 0 8px">Time is optional</small><input name="n" required placeholder="Task name" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
  if(tab==='Mission'){
   const x=e('g');
