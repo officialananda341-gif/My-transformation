@@ -32,6 +32,10 @@ progress{width:100%;height:14px;accent-color:var(--hi)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
 nav button{flex:1;border:0;border-radius:0;padding:16px 4px;border-top:4px solid transparent}
 nav button.on{border-top-color:var(--hi);font-weight:700}
+.grid{display:grid;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(22,1fr);grid-auto-flow:column;gap:3px;margin-top:10px}
+.grid i{aspect-ratio:1;border-radius:3px;background:var(--c);opacity:.16}
+.grid i.f{opacity:1}
+.grid i.now{outline:1.5px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -64,6 +68,20 @@ function streak(){
 const del=(k,id)=>`<button data-a="del" data-k="${k}" data-id="${id}" aria-label="Delete">${arm===k+id?'Sure?':'🗑'}</button>`;
 const pen=(k,id)=>`<button data-a="edit" data-k="${k}" data-id="${id}" aria-label="Edit">✎</button>`;
 const check=(k,x,on,label)=>`<div class="box row ${on?'done':''}"><input type="checkbox" data-a="tick" data-k="${k}" data-id="${x.id}" ${on?'checked':''} aria-label="Done"><span>${label}</span>${pen(k,x.id)}${del(k,x.id)}</div>`;
+const COLORS=['#f2b632','#6fbf3b','#3b9ee8','#e8663b','#a96be0','#22b8a0','#e85a8a'];
+function habit(x,done){
+ const has=d=>(S.done[iso(d)]||[]).includes(x.id);
+ let s=new Date(),n=0,cells='';
+ if(!has(s))s.setDate(s.getDate()-1);
+ while(has(s)){n++;s.setDate(s.getDate()-1)}
+ const t=new Date(),d=new Date();
+ d.setDate(t.getDate()-t.getDay()-147);
+ for(let i=0;i<154;i++){
+  cells+=`<i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>`;
+  d.setDate(d.getDate()+1);
+ }
+ return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${esc(x.t)} · Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
+}
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
  $('day').textContent=n<1?(1-n)+(n===0?' day left':' days left'):n>365?'365 days complete':'Day '+n+' / 365';
@@ -80,7 +98,7 @@ function render(){
  }
  if(tab==='Routine'){
   const x=e('r');
-  h+="<h2>Today's routine</h2>"+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>check('r',x,d.includes(x.id),`<small>${esc(x.t)}</small>${esc(x.n)}`)).join('')+
+  h+="<h2>Today's routine</h2>"+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>habit(x,d.includes(x.id))).join('')+
   `<form class="box" data-f="r"><h2>${x?'Edit task':'New task'}</h2><input name="t" type="time" required value="${x?x.t:''}" aria-label="Time"><input name="n" required placeholder="Task name" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
  if(tab==='Mission'){
