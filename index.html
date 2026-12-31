@@ -78,6 +78,14 @@ nav button.plus{width:54px;height:54px;font-size:30px;margin:0 2px}
 .prog{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;font-size:13px}
 .prog .bars{height:24px;gap:3px}
 .prog .bars div{width:6px}
+header{padding:12px 16px}
+header div{font-size:30px;margin-top:6px}
+.stats{display:flex;gap:8px}
+.stats .box{flex:1;text-align:center;padding:8px}
+.stats b{font-size:22px}
+.empty{text-align:center;padding:28px 16px}
+.empty h3{margin:0 0 4px}
+.empty button{margin-top:14px}
 </style>
 </head>
 <body>
@@ -160,11 +168,6 @@ function render(){
  const sum=(t,all)=>S.m.filter(x=>x.type===t&&(all||x.d.startsWith(month))).reduce((a,x)=>a+x.a,0);
  const d=doneToday().filter(id=>dueOn(now).some(x=>x.id===id)),inc=sum('Income'),e=(k)=>edit&&edit.k===k?S[k].find(x=>x.id===edit.id):null;
  let h=warn?`<div class="box">${warn}</div>`:'';
- if(tab==='Home'){
-  h+=`<div class="box">Today's tasks: <b>${d.length} / ${dueOn(now).length}</b><progress max="${dueOn(now).length||1}" value="${d.length}"></progress></div>
-  <div class="box">Streak: <b>${streak()} days</b><small>A day counts when you finish all tasks</small></div>
-  <div class="box">Missions left: <b>${S.g.filter(x=>!x.done).length}</b></div>`;
- }
  if(tab==='Routine'){
   const x=e('r');
   h+="<h2>Today's routine</h2>"+dueOn(now).concat(S.r.filter(x=>!due(x,now))).sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(x=>habit(x,d.includes(x.id))).join('')+
@@ -176,8 +179,9 @@ function render(){
   `<form class="box" data-f="g"><input name="n" required placeholder="Write a mission" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
  if(tab==='Home'){
-  const Q=['Small steps every day.','Start now, improve later.','Discipline beats mood.','One task at a time.','Show up today.','Progress, not perfection.','Your future self will thank you.'];
-  h=`<div class="box">✨ ${Q[now.getDate()%Q.length]}</div>`+h+'<h2>Today\'s tasks</h2>'+dueOn(now).sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(x=>`<label class="box row ${d.includes(x.id)?'done':''}"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${d.includes(x.id)?'checked':''}><span>${icon(x.n)} ${esc(x.n)}</span></label>`).join('')+extras();
+  const list=dueOn(now).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+  if(!list.length)h+='<div class="box empty"><h3>No tasks for today</h3><small>Add your first task to start your streak.</small><button class="go" data-a="add">+ Add task</button></div>';
+  else h+=`<div class="stats"><div class="box"><b>${d.length}/${list.length}</b><small>Done</small></div><div class="box"><b>${streak()}</b><small>Streak</small></div><div class="box"><b>${S.g.filter(x=>!x.done).length}</b><small>Missions</small></div></div><h2>Today's tasks</h2>`+list.map(x=>`<label class="box row ${d.includes(x.id)?'done':''}"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${d.includes(x.id)?'checked':''}><span>${icon(x.n)} ${esc(x.n)}</span></label>`).join('')+extras();
  }
  if(tab==='Note')h+=`<h2>Today's note</h2><div class="box"><textarea id="note" rows="10" placeholder="How was your day?">${esc((S.notes||{})[today()]||'')}</textarea><small>Saved automatically</small></div>`;
  if(tab==='Settings')h+=`<h2>Settings</h2><div class="box">Backup<small>Save your data as a file. Keep it in Google Drive.</small><button class="go" data-a="backup">Download backup</button><small style="margin-top:10px">Restore from a backup file (replaces current data)</small><input type="file" id="restore" accept=".json,application/json"></div>`;
