@@ -58,6 +58,8 @@ textarea{width:100%;font:inherit;border-radius:8px;border:1px solid var(--line);
 .cheer{position:fixed;inset:0;display:grid;place-items:center;background:#000b;color:#f0d594;font-size:30px;text-align:center;z-index:9;pointer-events:none}
 .cheer div{animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.grid div{text-align:center;font-size:11px;color:var(--mute)}
+.grid i{display:block;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -103,7 +105,7 @@ function habit(x,done){
  const last=new Date();last.setDate(last.getDate()-29);
  if(last>d)d.setTime(last.getTime());
  for(let i=0;i<30;i++){
-  cells+=`<i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>`;
+  cells+=`<div><i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>${d.getDate()}</div>`;
   d.setDate(d.getDate()+1);
  }
  return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${x.t?esc(x.t)+' · ':''}Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
