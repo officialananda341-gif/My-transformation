@@ -54,6 +54,10 @@ header{font-weight:700}
 .bars div{flex:1}.bars i{display:block;background:var(--hi);border-radius:4px}
 textarea{width:100%;font:inherit;border-radius:8px;border:1px solid var(--line);padding:10px;background:var(--bg);color:var(--ink);margin-top:8px}
 :root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea,:root[data-theme=dark] .row input~span{color:#fff}
+.grid{grid-template-rows:none;grid-template-columns:repeat(10,1fr);grid-auto-flow:row;gap:6px}
+.cheer{position:fixed;inset:0;display:grid;place-items:center;background:#000b;color:#f0d594;font-size:30px;text-align:center;z-index:9;pointer-events:none}
+.cheer div{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -96,9 +100,9 @@ function habit(x,done){
  while(has(s)){n++;s.setDate(s.getDate()-1)}
  const t=new Date(),d=new Date();
  d.setFullYear(2027,0,1);
- const last=new Date();last.setDate(last.getDate()-153);
+ const last=new Date();last.setDate(last.getDate()-29);
  if(last>d)d.setTime(last.getTime());
- for(let i=0;i<154;i++){
+ for(let i=0;i<30;i++){
   cells+=`<i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>`;
   d.setDate(d.getDate()+1);
  }
@@ -113,10 +117,14 @@ function extras(){
  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);if(iso(d)>='2027-01-01'||i===0)days.push(d)}
  const avg=l=>Math.round(l.reduce((a,d)=>a+pct(d),0)/l.length);
  const w=days.slice(-7),t=today(),water=(S.water||{})[t]||0;
- return `<div class="box">Progress: last 7 days <b>${avg(w)}%</b> · last 30 days <b>${avg(days)}%</b><div class="bars">${w.map(d=>`<div><i style="height:${pct(d)*.6+2}px"></i><small>${d.getDate()}</small></div>`).join('')}</div></div>
+ return `<div class="box">Progress: last 7 days <b>${avg(w)}%</b> · last 30 days <b>${avg(days)}%</b><div class="bars">${w.map(d=>`<div><i style="height:${pct(d)*.6+2}px"></i></div>`).join('')}</div></div>
  <div class="box row"><span>💧 Water: <b>${water} / 8</b> glasses</span><button data-a="water" data-id="-1" aria-label="Remove glass">−</button><button data-a="water" data-id="1" aria-label="Add glass">+</button></div>
- <div class="box">📝 Today's note<textarea id="note" rows="3" placeholder="How was your day?">${esc((S.notes||{})[t]||'')}</textarea></div>
- <div class="box">Backup<small>Save your data as a file. Keep it in Google Drive.</small><button class="go" data-a="backup">Download backup</button><small style="margin-top:10px">Restore from a backup file (replaces current data)</small><input type="file" id="restore" accept=".json,application/json"></div>`;
+ <div class="box">📝 Today's note<textarea id="note" rows="3" placeholder="How was your day?">${esc((S.notes||{})[t]||'')}</textarea></div>`;
+}
+function cheer(){
+ const c=document.createElement('div');c.className='cheer';
+ c.innerHTML='<div>🎉<br><b>Well done!</b><br>All tasks complete</div>';
+ document.body.appendChild(c);setTimeout(()=>c.remove(),2500);
 }
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
@@ -141,9 +149,13 @@ function render(){
   h+='<h2>My missions</h2>'+(S.g.length?'':'<div class="box">Write your first mission below.</div>')+S.g.map(x=>check('g',x,x.done,esc(x.n))).join('')+
   `<form class="box" data-f="g"><input name="n" required placeholder="Write a mission" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
- if(tab==='Home')h+=extras();
+ if(tab==='Home'){
+  const Q=['Small steps every day.','Start now, improve later.','Discipline beats mood.','One task at a time.','Show up today.','Progress, not perfection.','Your future self will thank you.'];
+  h=`<div class="box">✨ ${Q[now.getDate()%Q.length]}</div>`+h+'<h2>Today\'s tasks</h2>'+[...S.r].sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(x=>`<label class="box row ${d.includes(x.id)?'done':''}"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${d.includes(x.id)?'checked':''}><span>${icon(x.n)} ${esc(x.n)}</span></label>`).join('')+extras();
+ }
+ if(tab==='Settings')h+=`<h2>Settings</h2><div class="box">Backup<small>Save your data as a file. Keep it in Google Drive.</small><button class="go" data-a="backup">Download backup</button><small style="margin-top:10px">Restore from a backup file (replaces current data)</small><input type="file" id="restore" accept=".json,application/json"></div>`;
  $('app').innerHTML=h;
- $('nav').innerHTML=['Home','Routine','Mission'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+ $('nav').innerHTML=['Home','Routine','Mission','Settings'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b)return;
@@ -162,7 +174,7 @@ document.addEventListener('click',ev=>{
   document.body.appendChild(l);l.click();l.remove();
  }
  if(a==='tick'){
-  if(k==='r'){const l=doneToday();S.done[today()]=l.includes(id)?l.filter(x=>x!==id):[...l,id]}
+  if(k==='r'){const l=doneToday();S.done[today()]=l.includes(id)?l.filter(x=>x!==id):[...l,id];if(!l.includes(id)&&doneToday().length===S.r.length)cheer()}
   else{const g=S.g.find(x=>x.id===id);g.done=!g.done}
   save();
  }
