@@ -9,7 +9,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 <title>My Transformation</title>
 <style>
 :root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#12302b;--mute:#5a706b;--main:#0f6b5c;--hi:#f2b632;--line:#d3dfdb}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f1c;--card:#17302b;--ink:#e8f2ef;--mute:#9db5af;--main:#2a9d88;--line:#2b4a43}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1f1c;--card:#17302b;--ink:#e8f2ef;--mute:#9db5af;--main:#2a9d88;--line:#2b4a43}
+#theme{float:right;background:transparent;color:#fff;border-color:#fff;padding:6px 10px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:84px}
 header{background:var(--main);color:#fff;padding:18px 16px}
@@ -34,7 +35,7 @@ nav button.on{border-top-color:var(--hi);font-weight:700}
 </style>
 </head>
 <body>
-<header><b>MT</b>My Transformation<div id="day"></div><span id="sub"></span></header>
+<header><button id="theme" type="button"></button><b>MT</b>My Transformation<div id="day"></div><span id="sub"></span></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
@@ -123,6 +124,11 @@ document.addEventListener('submit',ev=>{
  edit=null;save();render();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+const root=document.documentElement;
+function setTheme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'☀️ Light':'🌙 Dark'}
+let th;try{th=localStorage.getItem('mt_theme')}catch(e){}
+setTheme(th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem('mt_theme',t)}catch(e){}};
 render();
 </script>
 </body>
