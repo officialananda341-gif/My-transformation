@@ -36,6 +36,7 @@ nav button.on{border-top-color:var(--hi);font-weight:700}
 .grid i{aspect-ratio:1;border-radius:3px;background:var(--c);opacity:.16}
 .grid i.f{opacity:1}
 .grid i.now{outline:1.5px solid var(--ink)}
+.ic{font-style:normal;font-size:22px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--bg);flex:none}
 </style>
 </head>
 <body>
@@ -69,6 +70,8 @@ const del=(k,id)=>`<button data-a="del" data-k="${k}" data-id="${id}" aria-label
 const pen=(k,id)=>`<button data-a="edit" data-k="${k}" data-id="${id}" aria-label="Edit">✎</button>`;
 const check=(k,x,on,label)=>`<div class="box row ${on?'done':''}"><input type="checkbox" data-a="tick" data-k="${k}" data-id="${x.id}" ${on?'checked':''} aria-label="Done"><span>${label}</span>${pen(k,x.id)}${del(k,x.id)}</div>`;
 const COLORS=['#f2b632','#6fbf3b','#3b9ee8','#e8663b','#a96be0','#22b8a0','#e85a8a'];
+const ICONS=[[/wake|weak up|utha/i,'⏰'],[/exer|exar|gym|run|walk/i,'🏃'],[/meditat|yoga/i,'🧘'],[/water|paani/i,'💧'],[/read|book|stud/i,'📖'],[/ready/i,'🎒'],[/electric/i,'⚡'],[/youtube|edit|video/i,'🎬'],[/business|finance|money/i,'💰'],[/plan/i,'📝'],[/sleep/i,'😴'],[/rest/i,'☕']];
+const icon=n=>(ICONS.find(i=>i[0].test(n))||[0,'⭐'])[1];
 function habit(x,done){
  const has=d=>(S.done[iso(d)]||[]).includes(x.id);
  let s=new Date(),n=0,cells='';
@@ -80,7 +83,7 @@ function habit(x,done){
   cells+=`<i class="${has(d)?'f':''} ${iso(d)===iso(t)?'now':''}"></i>`;
   d.setDate(d.getDate()+1);
  }
- return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${esc(x.t)} · Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
+ return `<div class="box ${done?'done':''}" style="--c:${COLORS[(x.id-1)%COLORS.length]}"><div class="row"><input type="checkbox" data-a="tick" data-k="r" data-id="${x.id}" ${done?'checked':''} aria-label="Done"><i class="ic" aria-hidden="true">${icon(x.n)}</i><span>${esc(x.n)}</span>${pen('r',x.id)}${del('r',x.id)}</div><small>${esc(x.t)} · Streak: ${n} days</small><div class="grid" aria-hidden="true">${cells}</div></div>`;
 }
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
