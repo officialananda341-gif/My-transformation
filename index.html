@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi-Latn">
+<html lang="en">
 <head><link rel="manifest" href="manifest.json">
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
@@ -40,12 +40,14 @@ nav button.on{border-top-color:var(--hi);font-weight:700}
 <script>
 const KEY='mt_v1', $=i=>document.getElementById(i);
 const def={goal:100000,done:{},g:[],m:[],r:[
-['05:00','Uthna aur paani'],['05:30','Exercise aur meditation'],['06:00','Reading'],['07:00','Kaam ki taiyari'],['09:00','Electrician ka kaam'],['17:00','Aaram'],['18:00','YouTube aur editing'],['19:30','Business aur finance seekhna'],['20:30','Kal ki planning'],['21:30','Sona']
+['05:00','Wake up and drink water'],['05:30','Exercise and meditation'],['06:00','Reading'],['07:00','Get ready for work'],['09:00','Electrician work'],['17:00','Rest'],['18:00','YouTube and editing'],['19:30','Learn business and finance'],['20:30','Plan for tomorrow'],['21:30','Sleep']
 ].map((x,i)=>({id:i+1,t:x[0],n:x[1]}))};
 let S=def;
 try{S=Object.assign(def,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const OLD={'Uthna aur paani':'Wake up and drink water','Exercise aur meditation':'Exercise and meditation','Kaam ki taiyari':'Get ready for work','Electrician ka kaam':'Electrician work','Aaram':'Rest','YouTube aur editing':'YouTube and editing','Business aur finance seekhna':'Learn business and finance','Kal ki planning':'Plan for tomorrow','Sona':'Sleep'};
+S.r.forEach(x=>{if(OLD[x.n])x.n=OLD[x.n]});
 let tab='Home',edit=null,arm=null,warn='';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));warn=''}catch(e){warn='Is browser me data save nahi ho raha.'}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));warn=''}catch(e){warn='Data is not being saved in this browser.'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>iso(new Date());
@@ -58,38 +60,38 @@ function streak(){
  while(full()){n++;d.setDate(d.getDate()-1)}
  return n;
 }
-const del=(k,id)=>`<button data-a="del" data-k="${k}" data-id="${id}" aria-label="Delete">${arm===k+id?'Pakka?':'🗑'}</button>`;
+const del=(k,id)=>`<button data-a="del" data-k="${k}" data-id="${id}" aria-label="Delete">${arm===k+id?'Sure?':'🗑'}</button>`;
 const pen=(k,id)=>`<button data-a="edit" data-k="${k}" data-id="${id}" aria-label="Edit">✎</button>`;
-const check=(k,x,on,label)=>`<div class="box row ${on?'done':''}"><input type="checkbox" data-a="tick" data-k="${k}" data-id="${x.id}" ${on?'checked':''} aria-label="Ho gaya"><span>${label}</span>${pen(k,x.id)}${del(k,x.id)}</div>`;
+const check=(k,x,on,label)=>`<div class="box row ${on?'done':''}"><input type="checkbox" data-a="tick" data-k="${k}" data-id="${x.id}" ${on?'checked':''} aria-label="Done"><span>${label}</span>${pen(k,x.id)}${del(k,x.id)}</div>`;
 function render(){
  const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5)+1;
- $('day').textContent=n<1?(1-n)+' din baaki':n>365?'365 din poore':'Day '+n+' / 365';
- $('sub').textContent=n<1?'Shuruaat 1 January 2027 se':'Aaj ka din poora karo';
+ $('day').textContent=n<1?(1-n)+(n===0?' day left':' days left'):n>365?'365 days complete':'Day '+n+' / 365';
+ $('sub').textContent=n<1?'Starts on 1 January 2027':'Complete today';
  const month=today().slice(0,7);
  const sum=(t,all)=>S.m.filter(x=>x.type===t&&(all||x.d.startsWith(month))).reduce((a,x)=>a+x.a,0);
  const d=doneToday(),inc=sum('Income'),e=(k)=>edit&&edit.k===k?S[k].find(x=>x.id===edit.id):null;
  let h=warn?`<div class="box">${warn}</div>`:'';
  if(tab==='Home'){
-  h+=`<div class="box">Aaj ke kaam: <b>${d.length} / ${S.r.length}</b><progress max="${S.r.length||1}" value="${d.length}"></progress></div>
-  <div class="box">Streak: <b>${streak()} din</b><small>Saare kaam poore karne par din gina jata hai</small></div>
-  <div class="box">Mission baaki: <b>${S.g.filter(x=>!x.done).length}</b></div>
-  <div class="box">Is mahine ki income: <b>${rs(inc)}</b><progress max="${S.goal||1}" value="${inc}"></progress><small>Goal ${rs(S.goal)}</small></div>`;
+  h+=`<div class="box">Today's tasks: <b>${d.length} / ${S.r.length}</b><progress max="${S.r.length||1}" value="${d.length}"></progress></div>
+  <div class="box">Streak: <b>${streak()} days</b><small>A day counts when you finish all tasks</small></div>
+  <div class="box">Missions left: <b>${S.g.filter(x=>!x.done).length}</b></div>
+  <div class="box">This month's income: <b>${rs(inc)}</b><progress max="${S.goal||1}" value="${inc}"></progress><small>Goal ${rs(S.goal)}</small></div>`;
  }
  if(tab==='Routine'){
   const x=e('r');
-  h+='<h2>Aaj ki routine</h2>'+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>check('r',x,d.includes(x.id),`<small>${esc(x.t)}</small>${esc(x.n)}`)).join('')+
-  `<form class="box" data-f="r"><h2>${x?'Kaam badlo':'Naya kaam'}</h2><input name="t" type="time" required value="${x?x.t:''}" aria-label="Time"><input name="n" required placeholder="Kaam ka naam" value="${x?esc(x.n):''}"><button class="go">Save karo</button></form>`;
+  h+="<h2>Today's routine</h2>"+[...S.r].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>check('r',x,d.includes(x.id),`<small>${esc(x.t)}</small>${esc(x.n)}`)).join('')+
+  `<form class="box" data-f="r"><h2>${x?'Edit task':'New task'}</h2><input name="t" type="time" required value="${x?x.t:''}" aria-label="Time"><input name="n" required placeholder="Task name" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
  if(tab==='Mission'){
   const x=e('g');
-  h+='<h2>Mere mission</h2>'+(S.g.length?'':'<div class="box">Apna pehla mission neeche likho.</div>')+S.g.map(x=>check('g',x,x.done,esc(x.n))).join('')+
-  `<form class="box" data-f="g"><input name="n" required placeholder="Mission likho" value="${x?esc(x.n):''}"><button class="go">Save karo</button></form>`;
+  h+='<h2>My missions</h2>'+(S.g.length?'':'<div class="box">Write your first mission below.</div>')+S.g.map(x=>check('g',x,x.done,esc(x.n))).join('')+
+  `<form class="box" data-f="g"><input name="n" required placeholder="Write a mission" value="${x?esc(x.n):''}"><button class="go">Save</button></form>`;
  }
  if(tab==='Money'){
-  h+=`<div class="box">Kul income: <b>${rs(sum('Income',1))}</b><br>Kul savings: <b>${rs(sum('Savings',1))}</b></div>
-  <form class="box" data-f="m"><select name="type" aria-label="Type"><option>Income</option><option>Savings</option></select><input name="a" type="number" min="1" required placeholder="Amount ₹"><input name="n" placeholder="Note"><button class="go">Jodo</button></form>`+
+  h+=`<div class="box">Total income: <b>${rs(sum('Income',1))}</b><br>Total savings: <b>${rs(sum('Savings',1))}</b></div>
+  <form class="box" data-f="m"><select name="type" aria-label="Type"><option>Income</option><option>Savings</option></select><input name="a" type="number" min="1" required placeholder="Amount ₹"><input name="n" placeholder="Note"><button class="go">Add</button></form>`+
   [...S.m].reverse().map(x=>`<div class="box row"><span>${x.type} <b>${rs(x.a)}</b><small>${x.d} ${esc(x.n)}</small></span>${del('m',x.id)}</div>`).join('')+
-  `<form class="box" data-f="goal">Mahine ka income goal<input name="a" type="number" min="1" required value="${S.goal}"><button class="go">Goal save karo</button></form>`;
+  `<form class="box" data-f="goal">Monthly income goal<input name="a" type="number" min="1" required value="${S.goal}"><button class="go">Save goal</button></form>`;
  }
  $('app').innerHTML=h;
  $('nav').innerHTML=['Home','Routine','Mission','Money'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
