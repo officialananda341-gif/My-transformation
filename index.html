@@ -60,6 +60,12 @@ textarea{width:100%;font:inherit;border-radius:8px;border:1px solid var(--line);
 @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
 .grid div{text-align:center;font-size:11px;color:var(--mute)}
 .grid i{display:block;margin-bottom:2px}
+body{padding-bottom:120px}
+nav{left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;border:1px solid var(--line);border-radius:28px;align-items:center;padding:6px 4px}
+nav button,nav button.on{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;padding:6px 0;font-size:12px;min-width:0;color:var(--mute)}
+nav button.on{color:var(--hi);font-weight:700}
+:root[data-theme=light] nav button.on{color:var(--ink)}
+nav button.plus{flex:none;width:62px;height:62px;border-radius:50%;justify-content:center;background:var(--hi);color:#2b2109;font-size:34px;margin:0 4px}
 </style>
 </head>
 <body>
@@ -157,12 +163,15 @@ function render(){
  }
  if(tab==='Settings')h+=`<h2>Settings</h2><div class="box">Backup<small>Save your data as a file. Keep it in Google Drive.</small><button class="go" data-a="backup">Download backup</button><small style="margin-top:10px">Restore from a backup file (replaces current data)</small><input type="file" id="restore" accept=".json,application/json"></div>`;
  $('app').innerHTML=h;
- $('nav').innerHTML=['Home','Routine','Mission','Settings'].map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+ const P={Home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',Routine:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',Mission:'<path d="M5 21V4h13l-3 4 3 4H5"/>',Settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>'};
+ const nb=t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[t]}</svg>${t}</button>`;
+ $('nav').innerHTML=nb('Home')+nb('Routine')+'<button class="plus" data-a="add" aria-label="New task">+</button>'+nb('Mission')+nb('Settings');
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b)return;
  const {a,k}=b.dataset,id=+b.dataset.id;
  if(a==='tab'){tab=b.dataset.id;edit=arm=null;scrollTo(0,0)}
+ if(a==='add'){tab='Routine';edit=arm=null}
  if(a==='edit'){edit={k,id};arm=null}
  if(a==='del'){
   if(arm!==k+id)arm=k+id;
@@ -181,7 +190,8 @@ document.addEventListener('click',ev=>{
   save();
  }
  render();
- if(a==='edit')document.querySelector('form').scrollIntoView();
+ if(a==='edit'||a==='add')document.querySelector('form').scrollIntoView();
+ if(a==='add')document.querySelector('form [name=n]').focus();
 });
 document.addEventListener('input',ev=>{
  if(ev.target.id!=='note')return;
